@@ -15,6 +15,7 @@ def get_token():
         "grant_type": "client_credentials",
         "client_id": CLIENT_ID,
         "client_secret": CLIENT_SECRET,
+        "scope": "orders.read"
     })
     r.raise_for_status()
     body = r.json()

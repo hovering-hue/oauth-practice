@@ -9,6 +9,17 @@ CLIENTS = {
 }
 TOKENS = {}                                      # token -> expiry time
 
+def check_token(required_scope):
+    """Returns (None, None) if OK, otherwise (error_response, status_code)."""
+    auth = request.headers.get("Authorization", "")
+    tok = auth.removeprefix("Bearer ").strip()
+    info = TOKENS.get(tok)
+    if not info or info["expires"] < time.time():
+        return jsonify(error="invalid_token"), 401
+    if required_scope not in info["scope"].split():
+        return jsonify(error="insufficient_scope"), 403
+    return None, None
+
 @app.post("/token")
 def token():
     if request.form.get("grant_type") != "client_credentials":
@@ -32,18 +43,26 @@ def token():
     return jsonify(access_token=tok, token_type="Bearer",
                    expires_in=30, scope=scope)
 
+ORDERS = [{"id": 1, "item": "widget"}, {"id": 2, "item": "gadget"}]
+
 @app.get("/orders")
-def orders():
-    auth = request.headers.get("Authorization", "")
-    tok = auth.removeprefix("Bearer ").strip()
-    info = TOKENS.get(tok)
+def list_orders():
+    err, status = check_token("orders.read")
+    if err:
+        return err, status
+    return jsonify(orders=ORDERS)
 
-    if not info or info["expires"] < time.time():
-        return jsonify(error="invalid_token"), 401
-    if "orders.read" not in info["scope"].split():
-        return jsonify(error="insufficient_scope"), 403
-
-    return jsonify(orders=[{"id": 1, "item": "widget"}, {"id": 2, "item": "gadget"}])
+@app.post("/orders")
+def create_order():
+    err, status = check_token("orders.write")
+    if err:
+        return err, status
+    data = request.get_json(silent=True) or {}
+    if "item" not in data:
+        return jsonify(error="item is required"), 400
+    order = {"id": len(ORDERS) + 1, "item": data["item"]}
+    ORDERS.append(order)
+    return jsonify(order), 201
 
 if __name__ == "__main__":
     app.run(port=5000)

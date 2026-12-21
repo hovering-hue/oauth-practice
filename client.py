@@ -1,8 +1,13 @@
+from dotenv import load_dotenv
+load_dotenv()
 import os, time, requests
 
 BASE = "http://localhost:5000"
-CLIENT_ID = os.environ.get("CLIENT_ID", "my-client-id")
-CLIENT_SECRET = os.environ.get("CLIENT_SECRET", "my-client-secret")
+CLIENT_ID = os.environ.get("CLIENT_ID")
+CLIENT_SECRET = os.environ.get("CLIENT_SECRET")
+
+if not CLIENT_ID or not CLIENT_SECRET:
+    raise SystemExit("Set CLIENT_ID and CLIENT_SECRET environment variables first.")
 
 _token = None
 _expires_at = 0
